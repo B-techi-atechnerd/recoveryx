@@ -17,6 +17,10 @@ export const AuthProvider = ({ children }) => {
     }, [token]);
 
     const login = async (username, password) => {
+        // Clear previous state first to avoid race conditions
+        setUser(null);
+        setToken(null);
+
         try {
             const response = await fetch(`${API_URL}/auth/login`, {
                 method: 'POST',

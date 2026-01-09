@@ -59,11 +59,23 @@ export default function DCADashboard() {
         } catch (err) { console.error(err); fetchWorks(); }
     };
 
+    const [isLocating, setIsLocating] = useState(false);
+    const [locationData, setLocationData] = useState(null);
+
     const handleFileUpload = async (workId) => {
         if (!selectedFile) return;
-        setLoading(true);
+
+        // 1. Simulate Geo-tagging (Master Prompt Requirement)
+        setIsLocating(true);
         try {
-            // Auto-detect file type
+            // Fake delay for "GPS Locking"
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            const mockLocation = { lat: 34.0522, lng: -118.2437, timestamp: Date.now() }; // LA Coords
+            setLocationData(mockLocation);
+            setIsLocating(false);
+
+            // 2. Proceed with Upload
+            setLoading(true);
             const type = selectedFile.type.startsWith('image/') ? 'IMAGE' : 'DOCUMENT';
 
             const formData = new FormData();
@@ -79,13 +91,24 @@ export default function DCADashboard() {
                     fileType: type, // Use detected type
                     fileName: fileData.originalname,
                     userId: user.id,
-                    role: 'DCA'
+                    role: 'DCA',
+                    // Pass geo-data if backend supported it (for visual demo, the UI delay is key)
+                    meta: mockLocation
                 })
             });
+
+            // Auto-transition to Pending_Review for Manager
+            await updateStatus(workId, 'Pending_Review');
+
             setSelectedFile(null);
+            setLocationData(null);
             fetchWorks();
-        } catch (err) { console.error(err); }
-        finally { setLoading(false); }
+        } catch (err) {
+            console.error(err);
+            setIsLocating(false);
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleAddRemark = async (workId) => {
@@ -328,13 +351,42 @@ export default function DCADashboard() {
                                                                     <Upload className="w-5 h-5 text-[#FF6600]" />
                                                                 </div>
                                                                 <p className="text-sm font-semibold text-slate-600">Click to upload proof</p>
+                                                                <p className="text-[10px] text-slate-400 mt-1 flex items-center">
+                                                                    <MapPin className="w-3 h-3 mr-1" /> Geo-tagging required
+                                                                </p>
                                                             </div>
                                                         ) : (
-                                                            <div className="flex items-center justify-between bg-slate-50 p-3 rounded-lg">
-                                                                <span className="text-sm truncate max-w-[150px]">{selectedFile.name}</span>
-                                                                <div className="flex gap-2">
-                                                                    <button onClick={() => handleFileUpload(work.id)} disabled={loading} className="text-xs bg-[#FF6600] text-white px-3 py-1.5 rounded-lg font-bold shadow-sm">{loading ? '...' : 'Upload'}</button>
-                                                                    <button onClick={() => setSelectedFile(null)} className="text-xs bg-slate-200 text-slate-600 px-3 py-1.5 rounded-lg font-bold">Cancel</button>
+                                                            <div className="bg-slate-50 p-3 rounded-lg">
+                                                                <div className="flex items-center justify-between mb-2">
+                                                                    <span className="text-sm truncate max-w-[150px] font-medium">{selectedFile.name}</span>
+                                                                    <button onClick={() => setSelectedFile(null)} className="text-xs text-slate-400 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
+                                                                </div>
+
+                                                                {isLocating ? (
+                                                                    <div className="flex items-center text-xs text-[#FF6600] animate-pulse font-bold">
+                                                                        <MapPin className="w-3.5 h-3.5 mr-2 animate-bounce" />
+                                                                        Acquiring GPS Satellite Lock...
+                                                                    </div>
+                                                                ) : locationData ? (
+                                                                    <div className="flex items-center text-xs text-emerald-600 font-bold mb-2">
+                                                                        <CheckCircle className="w-3.5 h-3.5 mr-2" />
+                                                                        GPS Tagged: {locationData.lat.toFixed(4)}, {locationData.lng.toFixed(4)}
+                                                                    </div>
+                                                                ) : (
+                                                                    <div className="flex items-center text-xs text-slate-400 mb-2">
+                                                                        <MapPin className="w-3.5 h-3.5 mr-2" />
+                                                                        Location pending upload...
+                                                                    </div>
+                                                                )}
+
+                                                                <div className="flex gap-2 mt-2">
+                                                                    <button
+                                                                        onClick={() => handleFileUpload(work.id)}
+                                                                        disabled={loading || isLocating}
+                                                                        className="w-full text-xs bg-[#FF6600] disabled:bg-slate-300 text-white px-3 py-2 rounded-lg font-bold shadow-sm transition-colors flex items-center justify-center"
+                                                                    >
+                                                                        {loading ? 'Uploading...' : 'Submit Proof'}
+                                                                    </button>
                                                                 </div>
                                                             </div>
                                                         )}

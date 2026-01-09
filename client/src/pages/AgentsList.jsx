@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
     Users, UserPlus, Search, MoreVertical, Mail,
     Phone, Clock, CheckCircle, AlertCircle, LayoutDashboard,
-    FileStack, ShieldCheck, Menu, X, LogOut, ChevronRight, Trash2, Lock
+    FileStack, ShieldCheck, Menu, X, LogOut, ChevronRight, Trash2, Lock, Briefcase
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -164,18 +164,25 @@ export default function AgentsList() {
                 </div>
 
                 <nav className="flex-1 py-6 space-y-2 px-3">
-                    <Link to="/admin">
-                        <NavItem icon={<LayoutDashboard />} label="Dashboard" active={location.pathname === '/admin'} sidebarOpen={sidebarOpen} />
+                    <Link to={adminUser?.role === 'DCA_MANAGER' ? '/manager/dashboard' : '/admin'}>
+                        <NavItem icon={<LayoutDashboard />} label="Dashboard" active={location.pathname.includes('/dashboard') || location.pathname === '/admin'} sidebarOpen={sidebarOpen} />
                     </Link>
-                    <Link to="/admin/cases">
-                        <NavItem icon={<FileStack />} label="Case Registry" active={location.pathname === '/admin/cases'} sidebarOpen={sidebarOpen} />
+                    <Link to={adminUser?.role === 'DCA_MANAGER' ? '/manager/cases' : '/admin/cases'}>
+                        <NavItem icon={<FileStack />} label="Case Registry" active={location.pathname.includes('/cases')} sidebarOpen={sidebarOpen} />
                     </Link>
-                    <Link to="/admin/agents">
-                        <NavItem icon={<Users />} label="Agents (DCA)" active={location.pathname === '/admin/agents'} sidebarOpen={sidebarOpen} />
+                    <Link to={adminUser?.role === 'DCA_MANAGER' ? '/manager/agents' : '/admin/agents'}>
+                        <NavItem icon={<Users />} label="Agents (DCA)" active={location.pathname.includes('/agents')} sidebarOpen={sidebarOpen} />
                     </Link>
-                    <Link to="/admin/logs">
-                        <NavItem icon={<ShieldCheck />} label="Governance Logs" active={location.pathname === '/admin/logs'} sidebarOpen={sidebarOpen} />
-                    </Link>
+                    {adminUser?.role === 'ADMIN' && (
+                        <>
+                            <Link to="/admin/managers">
+                                <NavItem icon={<Briefcase />} label="Managers" active={location.pathname === '/admin/managers'} sidebarOpen={sidebarOpen} />
+                            </Link>
+                            <Link to="/admin/logs">
+                                <NavItem icon={<ShieldCheck />} label="Governance Logs" active={location.pathname === '/admin/logs'} sidebarOpen={sidebarOpen} />
+                            </Link>
+                        </>
+                    )}
                 </nav>
 
                 <div className="p-4 border-t border-white/10">
@@ -241,6 +248,7 @@ export default function AgentsList() {
                                 <AgentCard
                                     key={agent.id}
                                     agent={agent}
+                                    currentUser={adminUser}
                                     onBlock={() => initBlockToggle(agent)}
                                     onDelete={() => initDelete(agent)}
                                     onViewPortfolio={() => setPortfolioModal({ isOpen: true, agent })}
@@ -399,10 +407,9 @@ export default function AgentsList() {
     );
 }
 
-function AgentCard({ agent, onBlock, onDelete, onViewPortfolio }) {
+function AgentCard({ agent, onBlock, onDelete, onViewPortfolio, currentUser }) {
     return (
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
-            {/* Same content as before... */}
             <div className="flex justify-between items-start mb-6">
                 <div className="flex items-center space-x-4">
                     <div className="w-14 h-14 bg-gradient-to-br from-indigo-100 to-purple-100 text-indigo-700 rounded-2xl flex items-center justify-center font-black text-xl shadow-inner group-hover:scale-110 transition-transform">
@@ -418,6 +425,10 @@ function AgentCard({ agent, onBlock, onDelete, onViewPortfolio }) {
                     <MoreVertical className="w-5 h-5" />
                 </button>
             </div>
+            <Link to={currentUser?.role === 'DCA_MANAGER' ? '/manager/dashboard' : '/admin'} className="flex items-center text-slate-500 hover:text-indigo-600 transition-colors mb-8 group w-fit">
+                <ChevronRight className="w-5 h-5 rotate-180 mr-1 group-hover:-translate-x-1 transition-transform" />
+                Back to Dashboard
+            </Link>
 
             <div className="space-y-4 mb-6">
                 <div className="flex items-center text-slate-500 text-sm">

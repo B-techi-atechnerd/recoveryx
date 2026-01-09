@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
     FileStack, Plus, Search, Filter, MoreVertical,
     Calendar, Clock, CheckCircle, AlertCircle, LayoutDashboard,
-    Users, ShieldCheck, Menu, X, LogOut, ChevronRight, Paperclip, Trash2, Pencil, Image, FileText
+    Users, ShieldCheck, Menu, X, LogOut, ChevronRight, Paperclip, Trash2, Pencil, Image, FileText, Briefcase
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -113,18 +113,25 @@ export default function CaseRegistry() {
                 </div>
 
                 <nav className="flex-1 py-6 space-y-2 px-3">
-                    <Link to="/admin">
-                        <NavItem icon={<LayoutDashboard />} label="Dashboard" active={location.pathname === '/admin'} sidebarOpen={sidebarOpen} />
+                    <Link to={adminUser?.role === 'DCA_MANAGER' ? '/manager/dashboard' : '/admin'}>
+                        <NavItem icon={<LayoutDashboard />} label="Dashboard" active={location.pathname.includes('/dashboard') || location.pathname === '/admin'} sidebarOpen={sidebarOpen} />
                     </Link>
-                    <Link to="/admin/cases">
-                        <NavItem icon={<FileStack />} label="Case Registry" active={location.pathname === '/admin/cases'} sidebarOpen={sidebarOpen} />
+                    <Link to={adminUser?.role === 'DCA_MANAGER' ? '/manager/cases' : '/admin/cases'}>
+                        <NavItem icon={<FileStack />} label="Case Registry" active={location.pathname.includes('/cases')} sidebarOpen={sidebarOpen} />
                     </Link>
-                    <Link to="/admin/agents">
-                        <NavItem icon={<Users />} label="Agents (DCA)" active={location.pathname === '/admin/agents'} sidebarOpen={sidebarOpen} />
+                    <Link to={adminUser?.role === 'DCA_MANAGER' ? '/manager/agents' : '/admin/agents'}>
+                        <NavItem icon={<Users />} label="Agents (DCA)" active={location.pathname.includes('/agents')} sidebarOpen={sidebarOpen} />
                     </Link>
-                    <Link to="/admin/logs">
-                        <NavItem icon={<ShieldCheck />} label="Governance Logs" active={location.pathname === '/admin/logs'} sidebarOpen={sidebarOpen} />
-                    </Link>
+                    {adminUser?.role === 'ADMIN' && (
+                        <>
+                            <Link to="/admin/managers">
+                                <NavItem icon={<Briefcase />} label="Managers" active={location.pathname === '/admin/managers'} sidebarOpen={sidebarOpen} />
+                            </Link>
+                            <Link to="/admin/logs">
+                                <NavItem icon={<ShieldCheck />} label="Governance Logs" active={location.pathname === '/admin/logs'} sidebarOpen={sidebarOpen} />
+                            </Link>
+                        </>
+                    )}
                 </nav>
 
                 <div className="p-4 border-t border-white/10">

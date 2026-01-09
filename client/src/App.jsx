@@ -6,6 +6,7 @@ import LandingPage from './pages/LandingPage';
 import Login from './pages/Login';
 import AdminDashboard from './pages/AdminDashboard';
 import DCADashboard from './pages/DCADashboard';
+import ManagerDashboard from './pages/ManagerDashboard'; // New Manager Dashboard
 import AuditLogsPage from './pages/AuditLogsPage';
 import CaseRegistry from './pages/CaseRegistry'; // New File (Code below)
 import AgentsList from './pages/AgentsList';     // New File (Code below)
@@ -25,7 +26,9 @@ const ProtectedRoute = ({ children, allowedRole }) => {
 
   if (allowedRole && user.role !== allowedRole) {
     // Redirect based on their actual role if they try to access wrong area
-    return <Navigate to={user.role === 'ADMIN' ? '/admin' : '/dca/dashboard'} replace />;
+    if (user.role === 'ADMIN') return <Navigate to="/admin" replace />;
+    if (user.role === 'DCA_MANAGER') return <Navigate to="/manager/dashboard" replace />;
+    return <Navigate to="/dca/dashboard" replace />;
   }
 
   return children;
@@ -70,6 +73,36 @@ function App() {
             <Route path="/admin/logs" element={
               <ProtectedRoute allowedRole="ADMIN">
                 <AuditLogsPage />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/managers" element={
+              <ProtectedRoute allowedRole="ADMIN">
+                <ErrorBoundary>
+                  <AdminDashboard />
+                </ErrorBoundary>
+              </ProtectedRoute>
+            } />
+
+            {/* --- MANAGER ROUTES --- */}
+            <Route path="/manager/login" element={<Login role="DCA_MANAGER" />} />
+            <Route path="/manager/dashboard" element={
+              <ProtectedRoute allowedRole="DCA_MANAGER">
+                <ErrorBoundary>
+                  <ManagerDashboard />
+                </ErrorBoundary>
+              </ProtectedRoute>
+            } />
+
+            <Route path="/manager/agents" element={
+              <ProtectedRoute allowedRole="DCA_MANAGER">
+                <AgentsList />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/manager/cases" element={
+              <ProtectedRoute allowedRole="DCA_MANAGER">
+                <CaseRegistry />
               </ProtectedRoute>
             } />
 

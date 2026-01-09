@@ -155,6 +155,27 @@ router.get('/agents', async (req, res) => {
     }
 });
 
+// GET /api/auth/managers - List all DCA Managers
+router.get('/managers', async (req, res) => {
+    try {
+        const managers = await prisma.user.findMany({
+            where: { role: 'DCA_MANAGER' },
+            select: {
+                id: true,
+                username: true,
+                name: true,
+                role: true,
+                createdAt: true,
+                isBlocked: true
+            }
+        });
+        res.json(managers);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Server error' });
+    }
+});
+
 // PATCH /api/auth/users/:id/block - Toggle block status
 router.patch('/users/:id/block', async (req, res) => {
     const { id } = req.params;

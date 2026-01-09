@@ -5,14 +5,25 @@ import {
     Plus, Search, Filter, Clock, CheckCircle, AlertTriangle,
     FileText, User, ShieldCheck, Trash2, LayoutDashboard,
     Users, FileStack, Sparkles, MoreVertical, Paperclip,
-    Pencil, Eye, X, Image, File, TrendingUp, Lightbulb
+    Pencil, Eye, X, Image, File, TrendingUp, Lightbulb, Briefcase, ChevronRight
 } from 'lucide-react';
 // 1️⃣ Import useLocation here
 import { Link, useLocation } from 'react-router-dom';
 import { API_URL, API_BASE_URL } from '../constants';
 import CreateWorkModal from '../components/CreateWorkModal';
+import CreateManagerModal from '../components/CreateManagerModal';
 import AnalyticsSection from '../components/AnalyticsSection';
 import AiTipsSidebar from '../components/AiTipsSidebar';
+import ModelManagement from '../components/ModelManagement';
+
+// Master Upgrade Components
+// Master Upgrade Components
+import CaseLifecycleTracker from '../components/CaseLifecycleTracker';
+import ModelControlPanel from '../components/ModelControlPanel';
+import SmartAssignmentMap from '../components/SmartAssignmentMap';
+import HierarchyVisualizer from '../components/HierarchyVisualizer';
+import AuditLogPanel from '../components/AuditLogPanel';
+
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
@@ -26,11 +37,13 @@ export default function AdminDashboard() {
 
     // Core Data State
     const [works, setWorks] = useState([]);
+    const [managers, setManagers] = useState([]);
     const [loading, setLoading] = useState(true);
 
     // UI State
     const [editingWork, setEditingWork] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isManagerModalOpen, setIsManagerModalOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [taskToDelete, setTaskToDelete] = useState(null);
     const [deleteConfirm, setDeleteConfirm] = useState(null);
@@ -38,6 +51,31 @@ export default function AdminDashboard() {
     const [viewingProofsWork, setViewingProofsWork] = useState(null); // For Proofs Modal
     const [filter, setFilter] = useState('All');
     const [sidebarOpen, setSidebarOpen] = useState(true);
+
+    // Manager Details & Reset Password State
+    const [viewingManager, setViewingManager] = useState(null);
+    const [passwordReset, setPasswordReset] = useState({ newPassword: '', success: false });
+
+    const handleResetManagerPassword = async (managerId) => {
+        if (!passwordReset.newPassword) return;
+        try {
+            const res = await fetch(`${API_URL}/auth/users/${managerId}/reset-password`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ password: passwordReset.newPassword })
+            });
+            if (res.ok) {
+                setPasswordReset({ ...passwordReset, success: true });
+                setTimeout(() => setPasswordReset({ newPassword: '', success: false }), 3000);
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Failed to reset password');
+        }
+    };
 
     // AI State
     // AI State
@@ -77,6 +115,53 @@ export default function AdminDashboard() {
             setWorks([]);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const fetchManagers = async () => {
+        try {
+            const res = await fetch(`${API_URL}/auth/managers`);
+            const data = await res.json();
+            setManagers(data);
+        } catch (err) {
+            console.error("Failed to fetch managers", err);
+        }
+    };
+
+    useEffect(() => {
+        if (location.pathname === '/admin/managers') {
+            fetchManagers();
+        }
+    }, [location.pathname]);
+
+    const toggleManagerBlock = async (managerId, isBlocked) => {
+        try {
+            await fetch(`${API_URL}/auth/users/${managerId}/block`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ isBlocked })
+            });
+            setManagers(prev => prev.map(m => m.id === managerId ? { ...m, isBlocked } : m));
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const handleDeleteManager = async (managerId) => {
+        if (!confirm("Are you sure you want to delete this Manager? This is irreversible.")) return;
+        try {
+            const res = await fetch(`${API_URL}/auth/users/${managerId}`, {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (!res.ok) throw new Error('Failed to delete manager');
+            setManagers(prev => prev.filter(m => m.id !== managerId));
+        } catch (err) {
+            console.error(err);
+            alert('Error deleting manager');
         }
     };
 
@@ -221,6 +306,16 @@ export default function AdminDashboard() {
                         />
                     </Link>
 
+                    {/* Managers Link */}
+                    <Link to="/admin/managers">
+                        <NavItem
+                            icon={<Briefcase />}
+                            label="Managers"
+                            active={location.pathname === '/admin/managers'}
+                            sidebarOpen={sidebarOpen}
+                        />
+                    </Link>
+
                     {/* Governance Logs Link */}
                     <Link to="/admin/logs">
                         <NavItem
@@ -257,12 +352,21 @@ export default function AdminDashboard() {
                             <Clock className="w-5 h-5" />
                             <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
                         </button>
-                        <button
-                            onClick={() => { setEditingWork(null); setIsModalOpen(true); }}
-                            className="bg-[#FF6600] hover:bg-[#e65c00] text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center shadow-md shadow-orange-200 transition-transform active:scale-95"
-                        >
-                            <Plus className="w-4 h-4 mr-2" /> Assign Work
-                        </button>
+                        {location.pathname === '/admin/managers' ? (
+                            <button
+                                onClick={() => setIsManagerModalOpen(true)}
+                                className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center shadow-md shadow-indigo-200 transition-transform active:scale-95"
+                            >
+                                <Plus className="w-4 h-4 mr-2" /> Add Manager
+                            </button>
+                        ) : (
+                            <button
+                                onClick={() => { setEditingWork(null); setIsModalOpen(true); }}
+                                className="bg-[#FF6600] hover:bg-[#e65c00] text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center shadow-md shadow-orange-200 transition-transform active:scale-95"
+                            >
+                                <Plus className="w-4 h-4 mr-2" /> Assign Work
+                            </button>
+                        )}
                     </div>
                 </header>
 
@@ -275,102 +379,134 @@ export default function AdminDashboard() {
                         <StatCard title="Recovered/Closed" value={stats.completed} icon={<CheckCircle className="text-emerald-500" />} trend="+5% vs last mo" />
                     </div>
 
-                    {/* Analytics Section */}
-                    <AnalyticsSection works={filteredWorks} />
+                    {/* --- MASTER PROMPT UPGRADE: NEW COMPONENTS --- */}
 
-                    {/* AI Insights Section */}
-                    <div className="bg-gradient-to-br from-[#1E1B2E] to-[#2D2B4A] rounded-2xl p-8 mb-8 text-white shadow-2xl relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-48 bg-indigo-500/10 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
+                    {/* 1. Global Lifecycle Tracker */}
+                    <div className="mb-8">
+                        <CaseLifecycleTracker currentStage={5} />
+                    </div>
 
-                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center relative z-10 mb-8">
-                            <div>
-                                <h3 className="text-2xl font-black flex items-center mb-2 tracking-tight">
+                    {/* 2. ML Control & Math Transparency */}
+                    <ModelControlPanel />
+
+                    {/* 3. Smart Assignment & AI Insights Grid */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                        {/* Left: Map & Routing */}
+                        <SmartAssignmentMap />
+
+                        {/* Right: Existing Gemini AI Insight Card (moved here) */}
+                        <div className="bg-gradient-to-br from-[#1E1B2E] to-[#2D2B4A] rounded-2xl p-8 text-white shadow-xl relative overflow-hidden flex flex-col justify-center h-[400px]">
+                            <div className="absolute top-0 right-0 p-48 bg-indigo-500/10 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
+
+                            <div className="relative z-10">
+                                <h3 className="text-2xl font-black flex items-center mb-4 tracking-tight">
                                     <Sparkles className="w-6 h-6 mr-3 text-yellow-400 animate-pulse" />
                                     Gemini Strategic Intelligence
                                 </h3>
-                                <p className="text-indigo-200 text-sm max-w-xl">
-                                    Real-time operational analysis powered by advanced AI models. Detects SLA risks, agent bottlenecks, and financial recovery opportunities instantly.
+                                <p className="text-indigo-200 text-sm mb-6 leading-relaxed">
+                                    Real-time operational analysis powered by advanced AI models. Detects SLA risks, agent bottlenecks, and financial recovery opportunities instanly.
                                 </p>
-                            </div>
-                            <button
-                                onClick={generateAIInsights}
-                                disabled={isAiLoading}
-                                className="mt-4 md:mt-0 bg-white hover:bg-indigo-50 text-[#1E1B2E] px-6 py-3 rounded-xl text-sm font-bold shadow-lg shadow-indigo-900/50 transition-all flex items-center transform hover:scale-105 active:scale-95 disabled:opacity-50 disabled:transform-none"
-                            >
-                                {isAiLoading ? (
-                                    <><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#1E1B2E] mr-2"></div> Analyzing...</>
-                                ) : (
-                                    <><Sparkles className="w-4 h-4 mr-2" /> Generate Operational Report</>
-                                )}
-                            </button>
 
-                            {/* Clear Button */}
-                            {aiInsight && (
-                                <button
-                                    onClick={() => setAiInsight(null)}
-                                    className="ml-3 p-3 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-xl transition-colors"
-                                    title="Clear Insights"
-                                >
-                                    <Trash2 className="w-4 h-4" />
-                                </button>
-                            )}
+                                <div className="space-y-3">
+                                    <button
+                                        onClick={generateAIInsights}
+                                        disabled={isAiLoading}
+                                        className="w-full bg-white hover:bg-indigo-50 text-[#1E1B2E] px-6 py-4 rounded-xl text-sm font-bold shadow-lg shadow-indigo-900/50 transition-all flex items-center justify-center transform hover:scale-105 active:scale-95 disabled:opacity-50 disabled:transform-none"
+                                    >
+                                        {isAiLoading ? (
+                                            <><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#1E1B2E] mr-2"></div> Analyzing Data...</>
+                                        ) : (
+                                            <><Sparkles className="w-4 h-4 mr-2" /> Generate Operational Report</>
+                                        )}
+                                    </button>
+
+                                    {aiInsight && (
+                                        <button
+                                            onClick={() => setAiInsight(null)}
+                                            className="w-full text-center text-xs text-indigo-300 hover:text-white underline"
+                                        >
+                                            Clear Current Insights
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
                         </div>
+                    </div>
 
-                        {aiInsight && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                {/* Executive Summary */}
-                                <div className="bg-white/10 backdrop-blur-md rounded-xl p-5 border border-white/10 col-span-1 md:col-span-2 lg:col-span-4">
-                                    <h4 className="text-indigo-300 text-xs font-bold uppercase tracking-widest mb-2">Executive Summary</h4>
-                                    <p className="text-lg font-medium leading-relaxed">{aiInsight.summary}</p>
-                                </div>
+                    {/* 4. Upload & Legacy Model Config (Collapsible or Secondary) */}
+                    <div className="mb-8">
+                        <details className="group">
+                            <summary className="flex items-center cursor-pointer list-none text-sm font-bold text-slate-500 hover:text-[#FF6600] transition-colors mb-4">
+                                <span className="mr-2 group-open:rotate-90 transition-transform">▶</span>
+                                Manage Uploaded Model Files (Legacy/Manual)
+                            </summary>
+                            <div className="animate-in slide-in-from-top-2">
+                                <ModelManagement />
+                            </div>
+                        </details>
+                    </div>
 
-                                {/* Risks */}
-                                <div className="bg-red-500/10 backdrop-blur-md rounded-xl p-5 border border-red-500/20">
-                                    <h4 className="text-red-300 text-xs font-bold uppercase tracking-widest mb-3 flex items-center">
-                                        <AlertTriangle className="w-4 h-4 mr-2" /> Critical Risks
-                                    </h4>
-                                    <ul className="space-y-2">
-                                        {aiInsight.risks?.map((risk, i) => (
-                                            <li key={i} className="text-sm font-medium flex items-start">
-                                                <span className="mr-2 text-red-400">•</span> {risk}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
+                    {/* 5. Hierarchy & Audit (Master Prompt) */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                        <HierarchyVisualizer />
+                        <AuditLogPanel />
+                    </div>
 
-                                {/* Opportunities */}
-                                <div className="bg-emerald-500/10 backdrop-blur-md rounded-xl p-5 border border-emerald-500/20">
-                                    <h4 className="text-emerald-300 text-xs font-bold uppercase tracking-widest mb-3 flex items-center">
-                                        <TrendingUp className="w-4 h-4 mr-2" /> Opportunities
-                                    </h4>
-                                    <ul className="space-y-2">
-                                        {aiInsight.opportunities?.map((opp, i) => (
-                                            <li key={i} className="text-sm font-medium flex items-start">
-                                                <span className="mr-2 text-emerald-400">•</span> {opp}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
+                    {/* AI Insights Display Area (If generated) */}
+                    {aiInsight && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                            {/* Executive Summary */}
+                            <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm col-span-1 md:col-span-2 lg:col-span-4 border-l-4 border-indigo-500">
+                                <h4 className="text-indigo-500 text-xs font-bold uppercase tracking-widest mb-2">Executive Summary</h4>
+                                <p className="text-lg font-medium text-slate-800 leading-relaxed">{aiInsight.summary}</p>
+                            </div>
 
-                                {/* Actions */}
-                                <div className="bg-blue-500/10 backdrop-blur-md rounded-xl p-5 border border-blue-500/20 col-span-1 md:col-span-2">
-                                    <h4 className="text-blue-300 text-xs font-bold uppercase tracking-widest mb-3 flex items-center">
-                                        <CheckCircle className="w-4 h-4 mr-2" /> Recommended Actions
-                                    </h4>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                        {aiInsight.actionItems?.map((action, i) => (
-                                            <div key={i} className="bg-blue-500/20 rounded-lg p-3 text-sm font-medium flex items-center">
-                                                <div className="w-6 h-6 rounded-full bg-blue-500/30 flex items-center justify-center mr-3 text-xs font-bold flex-shrink-0">
-                                                    {i + 1}
-                                                </div>
-                                                {action}
+                            {/* Risks */}
+                            <div className="bg-red-50 rounded-xl p-5 border border-red-100">
+                                <h4 className="text-red-500 text-xs font-bold uppercase tracking-widest mb-3 flex items-center">
+                                    <AlertTriangle className="w-4 h-4 mr-2" /> Critical Risks
+                                </h4>
+                                <ul className="space-y-2">
+                                    {aiInsight.risks?.map((risk, i) => (
+                                        <li key={i} className="text-sm font-medium text-slate-700 flex items-start">
+                                            <span className="mr-2 text-red-500">•</span> {risk}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+
+                            {/* Opportunities */}
+                            <div className="bg-emerald-50 rounded-xl p-5 border border-emerald-100">
+                                <h4 className="text-emerald-500 text-xs font-bold uppercase tracking-widest mb-3 flex items-center">
+                                    <TrendingUp className="w-4 h-4 mr-2" /> Opportunities
+                                </h4>
+                                <ul className="space-y-2">
+                                    {aiInsight.opportunities?.map((opp, i) => (
+                                        <li key={i} className="text-sm font-medium text-slate-700 flex items-start">
+                                            <span className="mr-2 text-emerald-500">•</span> {opp}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="bg-blue-50 rounded-xl p-5 border border-blue-100 col-span-1 md:col-span-2">
+                                <h4 className="text-blue-500 text-xs font-bold uppercase tracking-widest mb-3 flex items-center">
+                                    <CheckCircle className="w-4 h-4 mr-2" /> Recommended Actions
+                                </h4>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    {aiInsight.actionItems?.map((action, i) => (
+                                        <div key={i} className="bg-white/60 rounded-lg p-3 text-sm font-medium text-slate-700 flex items-center border border-blue-100">
+                                            <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3 text-xs font-bold flex-shrink-0">
+                                                {i + 1}
                                             </div>
-                                        ))}
-                                    </div>
+                                            {action}
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
-                        )}
-                    </div>
+                        </div>
+                    )}
 
                     <div className="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col min-h-[500px]">
                         <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row justify-between md:items-center gap-4">
@@ -509,7 +645,53 @@ export default function AdminDashboard() {
                 </main>
             </div>
 
+            {/* Managers View Overlay (Simple conditional for now to avoid massive refactor) */}
+            {location.pathname === '/admin/managers' && (
+                <div className="absolute inset-0 bg-slate-50 z-10 flex flex-col h-full overflow-hidden left-20 md:left-64">
+                    <header className="h-16 bg-white border-b border-slate-200 flex justify-between items-center px-8 shadow-sm">
+                        <h2 className="text-xl font-bold text-slate-800">DCA Managers Management</h2>
+                        <button
+                            onClick={() => setIsManagerModalOpen(true)}
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center shadow-md shadow-indigo-200 transition-transform active:scale-95"
+                        >
+                            <Plus className="w-4 h-4 mr-2" /> Add Manager
+                        </button>
+                    </header>
+                    <div className="p-8 overflow-y-auto">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {managers.map(manager => (
+                                <ManagerCard
+                                    key={manager.id}
+                                    manager={manager}
+                                    onBlock={() => toggleManagerBlock(manager.id, !manager.isBlocked)}
+                                    onDelete={() => handleDeleteManager(manager.id)}
+                                    onViewDetails={() => setViewingManager(manager)}
+                                />
+                            ))}
+                            {managers.length === 0 && (
+                                <div className="col-span-full text-center py-12 text-slate-400">
+                                    No managers found. Create one to get started.
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Modals */}
+            <ManagerDetailsModal
+                manager={viewingManager}
+                onClose={() => { setViewingManager(null); setPasswordReset({ newPassword: '', success: false }); }}
+                passwordReset={passwordReset}
+                setPasswordReset={setPasswordReset}
+                onResetPassword={handleResetManagerPassword}
+            />
+
+            <CreateManagerModal
+                isOpen={isManagerModalOpen}
+                onClose={() => setIsManagerModalOpen(false)}
+                onManagerCreated={(newManager) => setManagers(prev => [newManager, ...prev])}
+            />
             <CreateWorkModal
                 isOpen={isModalOpen}
                 onClose={() => { setIsModalOpen(false); setEditingWork(null); }}
@@ -674,8 +856,144 @@ function ImageWithFallback({ src, alt }) {
         <img
             src={src}
             alt={alt}
-            className="max-w-full max-h-full object-contain transition-transform group-hover:scale-105"
             onError={() => setError(true)}
+            className="max-w-full max-h-full object-contain"
         />
+    );
+}
+
+function ManagerDetailsModal({ manager, onClose, passwordReset, setPasswordReset, onResetPassword }) {
+    if (!manager) return null;
+
+    return (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
+            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+                {/* Header */}
+                <div className="bg-gradient-to-r from-slate-900 to-slate-800 p-8 text-white relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-4 opacity-10">
+                        <ShieldCheck className="w-48 h-48 transform rotate-12" />
+                    </div>
+                    <button
+                        onClick={onClose}
+                        className="absolute top-4 right-4 p-4 bg-white/10 hover:bg-white/20 rounded-full transition-all z-20 hover:rotate-90 hover:scale-110 shadow-lg border border-white/10"
+                    >
+                        <X className="w-8 h-8 text-white" />
+                    </button>
+
+                    <div className="relative z-10 flex items-center gap-6">
+                        <div className="w-24 h-24 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center text-4xl font-black border border-white/20 shadow-xl">
+                            {manager.name.charAt(0)}
+                        </div>
+                        <div>
+                            <h2 className="text-3xl font-bold mb-1">{manager.name}</h2>
+                            <p className="text-slate-300 font-medium flex items-center gap-2">
+                                @{manager.username}
+                                <span className="bg-white/20 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider">
+                                    MANAGER
+                                </span>
+                            </p>
+                            <div className="mt-4 flex gap-4 text-sm text-slate-400">
+                                <span className="flex items-center gap-1.5 bg-black/20 px-3 py-1 rounded-lg">
+                                    <Clock className="w-4 h-4" />
+                                    Joined {new Date(manager.createdAt).toLocaleDateString()}
+                                </span>
+                                <span className={`flex items-center gap-1.5 px-3 py-1 rounded-lg font-bold ${manager.isBlocked ? 'bg-red-500/20 text-red-200' : 'bg-emerald-500/20 text-emerald-200'}`}>
+                                    <CheckCircle className="w-4 h-4" />
+                                    {manager.isBlocked ? 'Blocked' : 'Active Status'}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Content */}
+                <div className="p-8 overflow-y-auto">
+                    <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100 mb-6">
+                        <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <ShieldCheck className="w-5 h-5 text-indigo-600" />
+                            Security & Access
+                        </h3>
+                        <div className="space-y-4">
+                            <div className="p-4 bg-white rounded-xl border border-slate-200">
+                                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Reset Password</label>
+                                <div className="flex gap-3">
+                                    <input
+                                        type="text"
+                                        placeholder="Enter new password..."
+                                        className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                                        value={passwordReset.newPassword}
+                                        onChange={(e) => setPasswordReset({ ...passwordReset, newPassword: e.target.value })}
+                                    />
+                                    <button
+                                        onClick={() => onResetPassword(manager.id)}
+                                        className={`px-4 py-2 rounded-lg font-bold text-sm transition-all text-white ${passwordReset.success ? 'bg-emerald-500 shadow-emerald-200' : 'bg-slate-800 hover:bg-slate-900 shadow-lg'}`}
+                                    >
+                                        {passwordReset.success ? 'Password Updated!' : 'Update Password'}
+                                    </button>
+                                </div>
+                                <p className="text-xs text-slate-400 mt-2">
+                                    <AlertTriangle className="w-3 h-3 inline mr-1" />
+                                    Admin can override the manager's password here.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function ManagerCard({ manager, onBlock, onDelete, onViewDetails }) {
+    return (
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+            <div className="flex justify-between items-start mb-6">
+                <div className="flex items-center space-x-4">
+                    <div className="w-14 h-14 bg-gradient-to-br from-indigo-100 to-purple-100 text-indigo-700 rounded-2xl flex items-center justify-center font-black text-xl shadow-inner group-hover:scale-110 transition-transform">
+                        {manager.name.charAt(0)}
+                    </div>
+                    <div>
+                        <h3 className="font-bold text-lg text-slate-800">{manager.name}</h3>
+                        <p className="text-slate-400 text-sm font-medium">@{manager.username}</p>
+                        {manager.isBlocked && <span className="text-xs font-bold text-red-500 bg-red-50 px-2 py-0.5 rounded-full mt-1 inline-block">BLOCKED</span>}
+                    </div>
+                </div>
+                <button className="p-2 hover:bg-slate-50 rounded-lg text-slate-300 hover:text-slate-600 transition-colors">
+                    <MoreVertical className="w-5 h-5" />
+                </button>
+            </div>
+            <div className="space-y-4 mb-6">
+                <div className="flex items-center text-slate-500 text-sm">
+                    <Clock className="w-4 h-4 mr-2" />
+                    Joined: {new Date(manager.createdAt).toLocaleDateString()}
+                </div>
+            </div>
+
+            <div className="flex gap-2 mt-4">
+                <button
+                    onClick={onViewDetails}
+                    className="flex-1 py-3 bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 font-bold rounded-xl transition-all flex items-center justify-center"
+                >
+                    View Portfolio
+                </button>
+                <button
+                    onClick={onBlock}
+                    className={`px-4 py-3 rounded-xl font-bold transition-all flex items-center justify-center ${manager.isBlocked
+                        ? 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+                        : 'bg-amber-50 text-amber-600 hover:bg-amber-100'
+                        }`}
+                    title={manager.isBlocked ? "Unblock" : "Block"}
+                >
+                    {manager.isBlocked ? 'Unblock' : 'Block'}
+                </button>
+                <button
+                    onClick={onDelete}
+                    className="px-4 py-3 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl font-bold transition-all flex items-center justify-center"
+                    title="Delete"
+                >
+                    <Trash2 className="w-5 h-5" />
+                </button>
+            </div>
+        </div>
     );
 }

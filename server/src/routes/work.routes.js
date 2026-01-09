@@ -11,6 +11,9 @@ router.get('/', async (req, res) => {
     const { userId, role } = req.query; // Simple query param auth for now
 
     try {
+        // If role is DCA, filter by assignedToId.
+        // If role is DCA, filter by assignedToId.
+        // If role is ADMIN or DCA_MANAGER, show ALL works (empty where).
         let where = {};
         if (role === 'DCA' && userId) {
             where = { assignedToId: userId };

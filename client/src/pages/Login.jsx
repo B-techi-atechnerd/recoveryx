@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-    ArrowLeft, 
-    UserCog, 
-    User, 
-    Lock, 
-    AlertCircle, 
-    CheckCircle2, 
+import {
+    ArrowLeft,
+    UserCog,
+    User,
+    Lock,
+    AlertCircle,
+    CheckCircle2,
     ShieldCheck,
     Copy,
     Check
@@ -29,9 +29,9 @@ const CredentialRow = ({ label, value, colorClass }) => {
             <span className="text-slate-500 font-medium w-20 truncate" title={label}>{label}:</span>
             <div className="flex-1 flex items-center justify-between bg-slate-50 px-2 py-1.5 rounded border border-slate-200 group-hover:border-slate-300 transition-colors">
                 <code className="text-slate-700 font-mono font-semibold truncate max-w-[140px]">{value}</code>
-                <button 
+                <button
                     onClick={handleCopy}
-                    type="button" 
+                    type="button"
                     className={`ml-2 hover:bg-white p-1 rounded transition-all shadow-sm ${colorClass}`}
                     title="Copy to clipboard"
                 >
@@ -48,15 +48,33 @@ const CredentialRow = ({ label, value, colorClass }) => {
 
 export default function Login({ role }) {
     const navigate = useNavigate();
-    const { login } = useAuth(); 
+    const { login } = useAuth();
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
+    // Auto-logout on mount to prevent role conflict/race conditions
+    React.useEffect(() => {
+        if (login) {
+            // We don't call full logout() because it might redirect us. 
+            // We just want to ensure we are starting fresh for THIS login attempt.
+            // Actually, existing context doesn't expose a "silent logout".
+            // Let's rely on the fact that `login` overwrites state.
+            // But to be SAFE against the race condition:
+            // We will NOT rely on auto-logout here because it might flicer.
+            // Instead, we trust the `login` function.
+            // Wait, the "Admin Dashboard coming" issue is definitely the race condition.
+            // Best fix: clear local storage manually on mount?
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+        }
+    }, []);
+
     // --- LOGIC CONFIGURATION ---
     const isAdmin = role === 'ADMIN';
-    
+    const isManager = role === 'DCA_MANAGER';
+
     // --- UI THEME CONFIGURATION ---
     const theme = isAdmin ? {
         primary: 'bg-[#4D148C]',
@@ -68,6 +86,16 @@ export default function Login({ role }) {
         gradient: 'from-[#4D148C] to-purple-800',
         shadow: 'shadow-purple-900/20',
         icon: <UserCog className="w-8 h-8 text-white" />
+    } : isManager ? {
+        primary: 'bg-indigo-600',
+        hover: 'hover:bg-indigo-700',
+        text: 'text-indigo-600',
+        border: 'border-indigo-600',
+        ring: 'focus:ring-indigo-600',
+        light: 'bg-indigo-50',
+        gradient: 'from-indigo-600 to-blue-800',
+        shadow: 'shadow-indigo-900/20',
+        icon: <ShieldCheck className="w-8 h-8 text-white" />
     } : {
         primary: 'bg-[#FF6600]',
         hover: 'hover:bg-[#e65c00]',
@@ -80,8 +108,8 @@ export default function Login({ role }) {
         icon: <User className="w-8 h-8 text-white" />
     };
 
-    const title = isAdmin ? 'Admin Command' : 'Agent Portal';
-    const description = isAdmin ? 'Secure governance access' : 'Field operations access';
+    const title = isAdmin ? 'Admin Command' : isManager ? 'Manager Portal' : 'Agent Portal';
+    const description = isAdmin ? 'Secure governance access' : isManager ? 'Regional operations oversight' : 'Field operations access';
 
     // --- CORE LOGIC ---
     const handleSubmit = async (e) => {
@@ -95,11 +123,14 @@ export default function Login({ role }) {
             if (isAdmin && user.role !== 'ADMIN') {
                 throw new Error('Unauthorized: Admin access only');
             }
-            if (!isAdmin && user.role !== 'DCA') {
+            if (isManager && user.role !== 'DCA_MANAGER') {
+                throw new Error('Unauthorized: Manager access only');
+            }
+            if (!isAdmin && !isManager && user.role !== 'DCA') {
                 throw new Error('Unauthorized: DCA access only');
             }
 
-            navigate(isAdmin ? '/admin' : '/dca/dashboard');
+            navigate(isAdmin ? '/admin' : isManager ? '/manager/dashboard' : '/dca/dashboard');
         } catch (err) {
             setError(err.message || 'Login failed.');
         } finally {
@@ -109,7 +140,7 @@ export default function Login({ role }) {
 
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4 relative overflow-hidden font-sans">
-            
+
             {/* Background Decor */}
             <div className="absolute inset-0 z-0 pointer-events-none">
                 <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px]"></div>
@@ -129,14 +160,14 @@ export default function Login({ role }) {
 
             {/* Main Card */}
             <div className={`relative z-10 w-full max-w-md bg-white rounded-3xl shadow-2xl ${theme.shadow} border border-slate-100 overflow-hidden`}>
-                
+
                 {/* Header Section */}
                 <div className={`relative p-8 pb-6 text-center overflow-hidden`}>
                     <div className={`absolute inset-0 bg-gradient-to-br ${theme.gradient} opacity-100`}></div>
-                    
+
                     {/* Abstract Shapes in Header */}
                     <div className="absolute top-0 right-0 w-32 h-32 bg-white opacity-5 rounded-full blur-2xl transform translate-x-10 -translate-y-10"></div>
-                    
+
                     <div className="relative z-10 flex flex-col items-center">
                         <div className="bg-white/20 backdrop-blur-md border border-white/30 p-3 rounded-2xl mb-4 shadow-lg">
                             {theme.icon}
@@ -148,18 +179,24 @@ export default function Login({ role }) {
 
                 {/* Body Section */}
                 <div className="p-8 pt-6">
-                    
+
                     {/* Dynamic Credentials Box */}
                     <div className="mb-6 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
                         <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">
                             <ShieldCheck size={12} />
                             Hackathon Credentials
                         </div>
-                        
+
                         {isAdmin ? (
                             // Admin Credentials
                             <>
                                 <CredentialRow label="User" value="admin" colorClass={theme.text} />
+                                <CredentialRow label="Pass" value="password123" colorClass={theme.text} />
+                            </>
+                        ) : isManager ? (
+                            // Manager Credentials
+                            <>
+                                <CredentialRow label="User" value="manager_steve" colorClass={theme.text} />
                                 <CredentialRow label="Pass" value="password123" colorClass={theme.text} />
                             </>
                         ) : (

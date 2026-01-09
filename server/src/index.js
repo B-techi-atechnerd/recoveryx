@@ -51,6 +51,9 @@ app.use('/api/upload', uploadRoutes);
 const auditRoutes = require('./routes/audit.routes');
 app.use('/api/audit-logs', auditRoutes);
 
+const mlRoutes = require('./routes/ml.routes');
+app.use('/api/ml', mlRoutes);
+
 // Socket.io
 io.on('connection', (socket) => {
     console.log('User connected:', socket.id);
