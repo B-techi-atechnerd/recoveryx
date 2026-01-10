@@ -21,6 +21,13 @@ The system follows a microservices-inspired architecture with a dedicated ML Eng
 *   **AI Integration**: Google Gemini API (for generative scripts).
 *   **Real-time**: Socket.io.
 
+### 📊 Model Performance & Evaluation
+<p align="center">
+  <img src="assets/ML_1.jpeg" width="45%" />
+  <img src="assets/ML_2.jpeg" width="45%" />
+</p>
+
+
 ---
 
 ## 🚀 Key Features
@@ -124,6 +131,9 @@ To update the brain of RecoverX:
 2.  Save them as `.pkl` (sklearn/joblib) or `.keras` (TensorFlow).
 3.  Place them in `server/ml_service/models/`.
 4.  Restart the ML Service.
+
+
+
 
 ---
 
