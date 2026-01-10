@@ -109,7 +109,9 @@ function App() {
             {/* --- DCA ROUTES --- */}
             <Route path="/dca/dashboard" element={
               <ProtectedRoute allowedRole="DCA">
-                <DCADashboard />
+                <ErrorBoundary>
+                  <DCADashboard />
+                </ErrorBoundary>
               </ProtectedRoute>
             } />
 

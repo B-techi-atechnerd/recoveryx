@@ -14,6 +14,7 @@ import CreateWorkModal from '../components/CreateWorkModal';
 import AnalyticsSection from '../components/AnalyticsSection';
 import AiTipsSidebar from '../components/AiTipsSidebar';
 import ModelManagement from '../components/ModelManagement';
+import RecoveryAnalysisModal from '../components/RecoveryAnalysisModal';
 
 // Master Upgrade Components
 import CaseLifecycleTracker from '../components/CaseLifecycleTracker';
@@ -49,6 +50,10 @@ export default function ManagerDashboard() {
     // AI State
     const [aiInsight, setAiInsight] = useState(null);
     const [isAiLoading, setIsAiLoading] = useState(false);
+
+    // ML Modal State
+    const [showRecoveryModal, setShowRecoveryModal] = useState(false);
+    const [mlDefaultValues, setMlDefaultValues] = useState({});
 
     useEffect(() => {
         if (user) fetchWorks();
@@ -100,6 +105,19 @@ export default function ManagerDashboard() {
             console.error(err);
             alert('Error deleting task');
         }
+    };
+
+    const openMlAnalysis = (work = null) => {
+        if (work) {
+            setMlDefaultValues({
+                outstanding_amt: work.amount || 0,
+                overdue_days: work.dueDate ? Math.max(0, Math.floor((Date.now() - new Date(work.dueDate).getTime()) / (1000 * 60 * 60 * 24)) + 30) : 30,
+                case_status: work.status === 'Completed' ? 'Completed' : 'Active',
+            });
+        } else {
+            setMlDefaultValues({});
+        }
+        setShowRecoveryModal(true);
     };
 
     const generateAIInsights = async () => {
@@ -265,6 +283,12 @@ export default function ManagerDashboard() {
                             className="bg-[#FF6600] hover:bg-[#e65c00] text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center shadow-md shadow-orange-200 transition-transform active:scale-95"
                         >
                             <Plus className="w-4 h-4 mr-2" /> Assign Work
+                        </button>
+                        <button
+                            onClick={() => openMlAnalysis(null)}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center shadow-md shadow-emerald-200 transition-transform active:scale-95"
+                        >
+                            <TrendingUp className="w-4 h-4 mr-2" /> AI Recovery
                         </button>
                     </div>
                 </header>
@@ -638,6 +662,13 @@ export default function ManagerDashboard() {
                     />
                 </main>
             </div>
+
+            {/* AI Recovery Analysis Modal */}
+            <RecoveryAnalysisModal
+                isOpen={showRecoveryModal}
+                onClose={() => setShowRecoveryModal(false)}
+                defaultValues={mlDefaultValues}
+            />
         </div>
     );
 }

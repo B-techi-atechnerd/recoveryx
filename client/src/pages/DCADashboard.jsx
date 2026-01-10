@@ -4,10 +4,11 @@ import { useSocket } from '../context/SocketContext';
 import {
     Clock, Upload, FileText, Send, CheckCircle, AlertTriangle,
     ChevronRight, ChevronDown, Download, MapPin, DollarSign, Calendar,
-    LogOut, Filter, Search, Shield, Image, File, User, Trash2, Sparkles
+    LogOut, Filter, Search, Shield, Image, File, User, Trash2, Sparkles, Activity
 } from 'lucide-react';
 import { API_URL, API_BASE_URL } from '../constants';
 import AiScriptModal from '../components/AiScriptModal';
+import RecoveryAnalysisModal from '../components/RecoveryAnalysisModal';
 
 export default function DCADashboard() {
     const { user, logout, token } = useAuth();
@@ -26,6 +27,11 @@ export default function DCADashboard() {
     const [proofToDelete, setProofToDelete] = useState(null);
     const [showAiModal, setShowAiModal] = useState(false);
     const [selectedWorkForAi, setSelectedWorkForAi] = useState(null);
+
+    // ML Modal State
+    const [showRecoveryModal, setShowRecoveryModal] = useState(false);
+    const [mlDefaultValues, setMlDefaultValues] = useState({});
+
     const fileInputRef = useRef(null);
 
     // --- LOGIC ---
@@ -143,6 +149,21 @@ export default function DCADashboard() {
         finally { setProofToDelete(null); }
     };
 
+    const openMlAnalysis = (work = null) => {
+        if (work) {
+            // Map work data to ML inputs
+            setMlDefaultValues({
+                outstanding_amt: work.amount || 0,
+                // Rough estimate for overdue days if not present
+                overdue_days: work.dueDate ? Math.max(0, Math.floor((Date.now() - new Date(work.dueDate).getTime()) / (1000 * 60 * 60 * 24)) + 30) : 30,
+                case_status: work.status === 'Completed' ? 'Completed' : 'Active',
+            });
+        } else {
+            setMlDefaultValues({});
+        }
+        setShowRecoveryModal(true);
+    };
+
     // --- Helpers ---
     const filteredWorks = useMemo(() => {
         return activeTab === 'active' ? works.filter(w => w.status !== 'Completed') : works.filter(w => w.status === 'Completed');
@@ -212,6 +233,14 @@ export default function DCADashboard() {
                                 <p className="text-xs text-orange-200 mt-1 flex items-center"><CheckCircle className="w-3 h-3 mr-1" /> Done</p>
                             </div>
                         </div>
+
+                        {/* New Button for Global ML Analysis */}
+                        <button
+                            onClick={() => openMlAnalysis(null)}
+                            className="mt-6 w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold flex items-center justify-center transition-colors shadow-lg shadow-emerald-900/20 border border-emerald-400/20"
+                        >
+                            <Activity className="w-5 h-5 mr-2" /> Open AI Recovery Interface
+                        </button>
                     </div>
 
                     {/* Tabs / Filter Navigation */}
@@ -314,9 +343,15 @@ export default function DCADashboard() {
                                                     </p>
                                                     <button
                                                         onClick={() => { setSelectedWorkForAi(work); setShowAiModal(true); }}
-                                                        className="mt-3 w-full py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg text-xs font-bold transition-colors flex items-center justify-center border border-indigo-200"
+                                                        className="w-full py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg text-xs font-bold transition-colors flex items-center justify-center border border-indigo-200"
                                                     >
-                                                        <Sparkles className="w-3.5 h-3.5 mr-2" /> Generate Negotiation Script (AI)
+                                                        <Sparkles className="w-3.5 h-3.5 mr-2" /> Script (GenAI)
+                                                    </button>
+                                                    <button
+                                                        onClick={() => openMlAnalysis(work)}
+                                                        className="w-full mt-2 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-lg text-xs font-bold transition-colors flex items-center justify-center border border-emerald-200"
+                                                    >
+                                                        <Activity className="w-3.5 h-3.5 mr-2" /> Risks (ML Models)
                                                     </button>
                                                 </div>
 
@@ -479,6 +514,13 @@ export default function DCADashboard() {
                 isOpen={showAiModal}
                 onClose={() => { setShowAiModal(false); setSelectedWorkForAi(null); }}
                 work={selectedWorkForAi}
+            />
+
+            {/* AI Recovery Analysis Modal */}
+            <RecoveryAnalysisModal
+                isOpen={showRecoveryModal}
+                onClose={() => setShowRecoveryModal(false)}
+                defaultValues={mlDefaultValues}
             />
         </div>
     );

@@ -1,63 +1,80 @@
 # 🚀 Deployment Guide for RecoverX
 
-This project contains two parts:
-1.  **Client (Frontend):** React + Vite
-2.  **Server (Backend):** Node.js + Express + SQLite
+This project contains three parts:
+1.  **Client (Frontend):** React + Vite -> Deployed on **Netlify**
+2.  **Server (Backend):** Node.js + Express + SQLite -> Deployed on **Render** (Node Environment)
+3.  **ML Service:** Python + Flask -> Deployed on **Render** (Python Environment)
 
-To deploy this successfully for the Hackathon, follow these two steps.
-
----
-
-## 1. Deploy Frontend to Netlify (Easy)
-
-We have already added a `netlify.toml` file to make this "Drag & Drop" ready.
-
-1.  Run `npm run build:client` in your terminal locally (optional, checks for errors).
-2.  Log in to [Netlify](https://app.netlify.com).
-3.  Click **"Add new site"** -> **"Deploy manually"**.
-4.  Drag and drop the **`client/dist`** folder (created after build).
-    *   *OR* Connect your Git repository. Netlify will automatically detect the settings from `netlify.toml`.
-
-**IMPORTANT:**
-The Frontend needs to know where the Backend is.
-1.  Go to Netlify Site Settings > **Build & deploy** > **Environment** > **Environment variables**.
-2.  Add a variable:
-    *   Key: `VITE_API_BASE_URL` (this exact name is required for Vite builds)
-    *   Value: `https://your-backend-url.onrender.com` (do not include a trailing `/api`)
-    *   After adding this, **trigger a redeploy** (Netlify bakes env vars into the build).
-
-**Server CORS:**
-- On your backend host (Render/Heroku/etc) set `CORS_ORIGIN` to your Netlify site URL (e.g. `https://recoverx-iitm.netlify.app`) or `*` during testing so the API accepts requests from your site.
+To deploy this successfully for the Hackathon, follow these steps in order.
 
 ---
 
-## 2. Deploy Backend (Required for Login works)
+## 1. Deploy ML Service (Python) on Render
 
-Netlify **cannot** host the standard Node.js + SQLite backend because it doesn't support persistent databases files. Use **Render** (Free tier) instead.
+The ML Service powers the AI recovery analysis.
 
 1.  Push your code to GitHub.
 2.  Log in to [Render.com](https://render.com).
 3.  Click **"New"** -> **"Web Service"**.
 4.  Connect your GitHub repo.
 5.  Settings:
-    *   **Root Directory:** `server`
-    *   **Build Command:** `npm install && npx prisma generate`
-    *   **Start Command:** `npm start`
-6.  **Environment Variables (in Render):**
-    *   `DATABASE_URL`: `file:./dev.db`
-    *   `JWT_SECRET`: `some_super_secret_key`
-    *   `FRONTEND_URL`: `https://your-netlify-site-name.netlify.app`
+    *   **Name:** `recoverx-ml` (or similar)
+    *   **Runtime:** `Python 3`
+    *   **Root Directory:** `server/ml_service`
+    *   **Build Command:** `pip install -r requirements.txt`
+    *   **Start Command:** `python app.py`
+6.  Click **"Create Web Service"**.
+7.  Wait for it to deploy. Copy the **Service URL** (e.g., `https://recoverx-ml.onrender.com`). You will need this for the Frontend.
 
 ---
 
-## ⚡ Hackathon Shortcut (If you can't deploy Backend)
+## 2. Deploy Backend (Node.js) on Render
 
-If you only want to show the UI and can't deploy the backend in time:
-1.  Run the Backend **locally** on your laptop (`npm run dev:server`).
-2.  Use a tunneling service like `ngrok` to expose it:
-    ```bash
-    ngrok http 5000
-    ```
-3.  Copy the `https://....ngrok-free.app` URL.
-4.  Put that URL into your Netlify Environment Variable (`VITE_API_URL`).
-5.  Now your public Netlify site talks to your local laptop! 🚀
+The Backend handles Login, Auth, and Data.
+
+1.  Go to Render Dashboard.
+2.  Click **"New"** -> **"Web Service"**.
+3.  Connect your GitHub repo (same repo).
+4.  Settings:
+    *   **Name:** `recoverx-backend`
+    *   **Runtime:** `Node`
+    *   **Root Directory:** `server`
+    *   **Build Command:** `npm install && npx prisma generate`
+    *   **Start Command:** `npm start`
+5.  **Environment Variables (in Render):**
+    *   `DATABASE_URL`: `file:./dev.db` (Note: SQLite empties on redeploy. For persistent data, use Render Disks or Postgres, but for hackathon demos, this is fine).
+    *   `JWT_SECRET`: `some_super_secret_key`
+    *   `FRONTEND_URL`: `*` (Allow all for easier setup) or your Netlify URL.
+6.  Click **"Create Web Service"**.
+7.  Copy the **Service URL** (e.g., `https://recoverx-backend.onrender.com`).
+
+---
+
+## 3. Deploy Frontend (Netlify)
+
+The Visual Interface.
+
+1.  Log in to [Netlify](https://app.netlify.com).
+2.  Click **"Add new site"** -> **"Import from Git"**.
+3.  Connect your Repo.
+4.  Settings:
+    *   **Base directory:** `client`
+    *   **Build command:** `npm run build`
+    *   **Publish directory:** `dist`
+5.  **Environment Variables:**
+    *   Key: `VITE_API_BASE_URL`
+    *   Value: `https://recoverx-backend.onrender.com` (Your Node Backend URL)
+    *   Key: `VITE_ML_API_URL`
+    *   Value: `https://recoverx-ml.onrender.com` (Your ML Service URL)
+6.  Click **"Deploy"**.
+
+---
+
+## ⚡ Troubleshooting
+
+*   **Models Not Found in ML Service?**
+    The ML service needs the `.pkl` and `.keras` files. Ensure they are committed to your Git repo in `server/ml_service/models/`. (Check your `.gitignore` if they aren't showing up).
+*   **CORS Errors?**
+    Check the browser console. Ensure your Backend and ML Service have CORS enabled (The code already has `cors` enabled).
+*   **Data Disappears?**
+    Since we are using SQLite on Render (without a persistent disk), the database resets every time you redeploy the backend.

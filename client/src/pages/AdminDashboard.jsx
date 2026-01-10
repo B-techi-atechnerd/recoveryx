@@ -23,6 +23,7 @@ import ModelControlPanel from '../components/ModelControlPanel';
 import SmartAssignmentMap from '../components/SmartAssignmentMap';
 import HierarchyVisualizer from '../components/HierarchyVisualizer';
 import AuditLogPanel from '../components/AuditLogPanel';
+import RecoveryAnalysisModal from '../components/RecoveryAnalysisModal';
 
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
@@ -55,6 +56,10 @@ export default function AdminDashboard() {
     // Manager Details & Reset Password State
     const [viewingManager, setViewingManager] = useState(null);
     const [passwordReset, setPasswordReset] = useState({ newPassword: '', success: false });
+
+    // ML Modal State
+    const [showRecoveryModal, setShowRecoveryModal] = useState(false);
+    const [mlDefaultValues, setMlDefaultValues] = useState({});
 
     const handleResetManagerPassword = async (managerId) => {
         if (!passwordReset.newPassword) return;
@@ -179,6 +184,19 @@ export default function AdminDashboard() {
             console.error(err);
             alert('Error deleting task');
         }
+    };
+
+    const openMlAnalysis = (work = null) => {
+        if (work) {
+            setMlDefaultValues({
+                outstanding_amt: work.amount || 0,
+                overdue_days: work.dueDate ? Math.max(0, Math.floor((Date.now() - new Date(work.dueDate).getTime()) / (1000 * 60 * 60 * 24)) + 30) : 30,
+                case_status: work.status === 'Completed' ? 'Completed' : 'Active',
+            });
+        } else {
+            setMlDefaultValues({});
+        }
+        setShowRecoveryModal(true);
     };
 
     const generateAIInsights = async () => {
@@ -360,12 +378,20 @@ export default function AdminDashboard() {
                                 <Plus className="w-4 h-4 mr-2" /> Add Manager
                             </button>
                         ) : (
-                            <button
-                                onClick={() => { setEditingWork(null); setIsModalOpen(true); }}
-                                className="bg-[#FF6600] hover:bg-[#e65c00] text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center shadow-md shadow-orange-200 transition-transform active:scale-95"
-                            >
-                                <Plus className="w-4 h-4 mr-2" /> Assign Work
-                            </button>
+                            <>
+                                <button
+                                    onClick={() => { setEditingWork(null); setIsModalOpen(true); }}
+                                    className="bg-[#FF6600] hover:bg-[#e65c00] text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center shadow-md shadow-orange-200 transition-transform active:scale-95"
+                                >
+                                    <Plus className="w-4 h-4 mr-2" /> Assign Work
+                                </button>
+                                <button
+                                    onClick={() => openMlAnalysis(null)}
+                                    className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center shadow-md shadow-emerald-200 transition-transform active:scale-95 ml-3"
+                                >
+                                    <TrendingUp className="w-4 h-4 mr-2" /> AI Recovery
+                                </button>
+                            </>
                         )}
                     </div>
                 </header>
@@ -793,6 +819,13 @@ export default function AdminDashboard() {
                     </div>
                 </div>
             )}
+
+            {/* AI Recovery Analysis Modal */}
+            <RecoveryAnalysisModal
+                isOpen={showRecoveryModal}
+                onClose={() => setShowRecoveryModal(false)}
+                defaultValues={mlDefaultValues}
+            />
 
             {/* AI Floating Button */}
             <button

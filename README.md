@@ -1,175 +1,166 @@
+# RecoverX-FedEx - Enterprise Debt Recovery Platform
 
-# RecoverX 🚀 | FedEx Hackathon 2026
+![RecoverX Banner](assets/banner-fedex.jpeg)
 
-> ****Intelligent Debt Collection Agency (DCA) Management Platform****
-
-  
-
-![RecoverX Platform](https://via.placeholder.com/1200x600.png?text=RecoverX+Platform+Dashboard)
-
-  
-
-## 🏆 The Problem
-
-FedEx manages diverse debt portfolios requiring collaboration with external Debt Collection Agencies (DCAs). The current process often suffers from:
-
-- ****Fragmentation:**** Excel sheets, emails, and phone calls scattered across teams.
-
-- ****Lack of Visibility:**** No real-time tracking of field agent locations or case statuses.
-
-- ****SLA Breaches:**** Critical cases fall through the cracks due to manual prioritization.
-
-- ****Inefficient Field Work:**** Agents lack context, negotiation scripts, and digital proofing tools.
-
-  
-
-## 💡 The Solution: RecoverX
-
-****RecoverX**** is a unified, enterprise-grade platform that bridges the gap between FedEx Admin teams and external Field Agents. It replaces manual chaos with structured, AI-enhanced workflows.
-
-  
-
-### ✨ Key Features (The "Wow" Functionality)
-
-1.  ****Centralized Case Registry:**** One source of truth for all debt cases with real-time status tracking.
-
-2.  ****SLA Command Center:**** Visual alerts for "Critical" and "Escalated" cases (Red Dot Alerts).
-
-3.  ****AI-Powered Admin Intelligence:****
-
-* *_Operational Reports:_* Auto-generates summary insights from raw case data.
-
-* *_Risk Analysis:_* Predicts recovery probability and suggests actions.
-
-4.  ****Field Agent (DCA) Mobile Dashboard:****
-
-* *_Digital Proof of Visit:_* Agents upload geo-tagged photos/docs directly from the field.
-
-* ****AI Negotiation Assistant:**** Generates tailored scripts on-the-fly based on debt amount and priority.
-
-5.  ****Immutable Governance:**** Full audit logs for every meaningful action (Assign, Update, Delete) with CSV Export for compliance.
-
-  
+**RecoverX** is a next-generation "Federated Enterprise Recovery Platform" designed to optimize debt collection through AI-driven insights, real-time field tracking, and hierarchical management. Built for the FedEx SMART Hackathon 2024.
 
 ---
 
-  
+## 🌟 Mission
+To revolutionize debt recovery by empowering agents with AI strategies, providing managers with real-time oversight, and giving administrators data-driven governance tools—all while prioritizing customer experience and compliance.
 
-## 🏗️ Technology Stack & Architecture
+## 🏗️ Architecture
+The system follows a microservices-inspired architecture with a dedicated ML Engine.
 
-RecoverX is built on a robust, scalable architecture designed for enterprise-grade security and real-time performance.
+![Architecture Diagram](assets/architecture.jpeg)
 
-![System Architecture](assets/architecture.png)
-
-### Phase 1: Security, Access Control & Governance
-*   **Authentication:** JWT (JSON Web Tokens) with secure cookie storage.
-*   **Access Control:** Custom Role-Based Access Control (RBAC) Middleware.
-*   **Security:** `helmet` for HTTP header security, `bcryptjs` for encryption.
-*   **Governance:** Immutable logs for all critical actions.
-
-### Phase 2: Backend Core & Data Orchestration
-*   **Runtime:** Node.js + Express.js (Event-driven architecture).
-*   **Database:** SQLite (Dev) / PostgreSQL (Prod ready) with **Prisma ORM**.
-*   **Optimization:** Linear Optimization algorithms for Task Allocation.
-
-### Phase 3: Field Agent Mobile Operations (Frontend)
-*   **Framework:** React (Vite) for high-performance SPA.
-*   **Styling:** Tailwind CSS (Utility-first, responsive design).
-*   **Real-Time:** Socket.io-client for instant task updates.
-*   **Icons:** Lucide-React for modern UI elements.
-
-### Phase 4: AI & Data Science Intelligence
-*   **Generative AI:** Google Gemini API (Script generation, summaries, risk analysis).
-*   **Visualization:** Recharts for dynamic analytics dashboards.
-*   **Analytics:** Logistic regression models for payment probability.
-
-### Phase 5: Compliance & Audit
-*   **Cryptography:** SHA-256 Hashing for immutable, tamper-proof logs (`crypto` module).
-*   **Audit Trails:** Blockchain-style hash linking (`H_i = hash(H_{i-1} || D_i)`).
-*   **Traceability:** End-to-end tracking of case lifecycles.
+### Tech Stack
+*   **Frontend**: React (Vite), TailwindCSS, Lucide Icons.
+*   **Backend**: Node.js, Express, Prisma (ORM), SQLite (Dev) / PostgreSQL (Prod).
+*   **ML Engine**: Python, Flask, Scikit-Learn, TensorFlow/Keras, XGBoost.
+*   **AI Integration**: Google Gemini API (for generative scripts).
+*   **Real-time**: Socket.io.
 
 ---
 
-## 🔄 Methodology & Workflow
+## 🚀 Key Features
 
-The system operates on a **5-Phase Methodology** ensuring seamless coordination between Admin and Field Agents:
+### 1. Admin Command Hub
+*   **Governance**: Manage DCA Agencies and full system oversight.
+*   **Audit Trails**: Immutable logs of all actions.
+*   **Performance**: High-level metrics on recovery rates and efficiency.
 
-1.  **System Initialization:** Admin sets up the platform, configuring RBAC and Governance protocols.
-2.  **DCA Execution:** Smart algorithms allocate cases to agents based on location and workload.
-3.  **Field Operations:** Agents receive tasks on mobile, view optimized routes, and negotiate using AI scripts.
-4.  **AI Intelligence:** The system continuously learns from case outcomes to improve future predictions.
-5.  **Governance:** Every interaction is recorded, ensuring full auditability and compliance.
+![Admin Dashboard](assets/Admin-dashboard.jpeg)
 
-  
+### 2. Manager Oversight Portal
+*   **Team Management**: Track field agent performance and active cases.
+*   **Escalations**: Handle complex cases flagged by agents or AI.
+*   **Analytics**: Regional recovery trends.
+
+![Manager Dashboard](assets/manager-dashboard.jpeg)
+
+### 3. Field Agent "DCA" App
+*   **On-the-Go**: Mobile-responsive dashboard for field agents.
+*   **Smart Routes**: Optimized visit planning.
+*   **Proof of Visit**: Geo-tagged image uploads for verification.
+*   **AI Scripts**: Generates negotiation scripts instantly using Gemini AI.
+
+![Agent Dashboard](assets/Agent-Dashboard.jpeg)
+
+### 4. AI & ML Recovery Engine
+*   **Prediction**: Predicts "Recovery Probability" using an ensemble of models (Logistic Regression, Random Forest, XGBoost, Neural Networks).
+*   **Prioritization**: Auto-assigns "Critical" or "Low" priority based on risk scores.
+*   **Strategy**: Suggests specific settlement waivers or strict enforcement.
 
 ---
 
-  
+## 💻 Local Installation Guide
 
-## 🚀 Why RecoverX Wins? (Uniqueness)
+### Prerequisites
+*   Node.js (v18+)
+*   Python (v3.9+)
+*   Git
 
-* ****Beyond Dashboards:**** We don't just show data; we ****act**** on it.
-
-* ****Field-First AI:**** We bring Generative AI to the *_field agent's pocket_*, not just the Admin's desk.
-
-* ****Zero-Training UI:**** Designed to be intuitive enough for any agent to pick up in 5 minutes.
-
-* ****Enterprise Compliance:**** Built-in audit trails and exportability ensure it meets corporate governance standards from Day 1.
-
-  
-
----
-
-  
-
-## 🖥️ Setup & Installation
-
-****(Judge Instructions)****
-
-  
-
-1.  ****Clone the Repo****
-
+### Step 1: Clone & Install Dependencies
 ```bash
-
-git clone https://github.com/yourusername/recoveryx-fedex.git
-
+git clone https://github.com/your-repo/recoveryx-fedex.git
 cd recoveryx-fedex
 
+# Install Root, Server, and Client dependencies
+npm run install:all
 ```
 
-  
+### Step 2: Set Up Environment Variables
+Create `.env` files in `server` and `client` directories.
 
-2.  ****Setup Backend****
-
-```bash
-
-cd server
-
-npm install
-
-npx prisma migrate dev --name init
-
-npx prisma db seed # Seeds demo data
-
-npm start
-
+**server/.env**:
+```env
+PORT=3000
+DATABASE_URL="file:./dev.db"
+JWT_SECRET="your_secret_key"
 ```
 
-  
+**client/.env**:
+```env
+VITE_API_BASE_URL="http://localhost:3000"
+VITE_ML_API_URL="http://localhost:5001"
+VITE_GEMINI_API_KEY="your_google_gemini_key"
+```
 
-3.  ****Setup Frontend**** (New Terminal)
-
+### Step 3: Setup ML Service
 ```bash
+cd server/ml_service
+pip install -r requirements.txt
+# Ensure your model files (.pkl, .keras) are in server/ml_service/models/
+```
 
-cd client
-
-npm install
-
+### Step 4: Run Locally
+From the root directory:
+```bash
+# Runs Backend, Frontend, and (optionally) ML Service concurrently if configured
 npm run dev
+```
+*   **Frontend**: `http://localhost:5173`
+*   **Backend**: `http://localhost:3000`
+*   **ML Service**: `http://localhost:5001` (Run `python server/ml_service/app.py` separately if needed).
 
-```  
+![Login Screen](assets/individual-Login.png)
 
 ---
 
-*_Built with ❤️ for the FedEx Hackathon 2026_*
+## 🧠 ML Model Operations
+
+The **RecoverX ML Engine** is a specialized microservice.
+
+### How it Works
+1.  **Input**: Case data (Amount, Age, Industry, History).
+2.  **Processing**: The Flask app loads pre-trained models from `server/ml_service/models/`.
+3.  **Ensemble Prediction**: It aggregates scores from LR, RF, XGB, and NN.
+4.  **Output**: Returns a `Recovery Score` (0-100%) and a `Strategic Recommendation`.
+
+### Managing Models
+To update the brain of RecoverX:
+1.  Train your models offline.
+2.  Save them as `.pkl` (sklearn/joblib) or `.keras` (TensorFlow).
+3.  Place them in `server/ml_service/models/`.
+4.  Restart the ML Service.
+
+---
+
+## ☁️ Deployment Guide
+
+### 1. Deploy ML Service (Render)
+*   **Service**: Web Service
+*   **Runtime**: Python 3
+*   **Root Folder**: `server/ml_service`
+*   **Command**: `pip install -r requirements.txt && python app.py`
+*   Takes about 2-3 mins.
+
+### 2. Deploy Backend (Render)
+*   **Service**: Web Service
+*   **Runtime**: Node
+*   **Root Folder**: `server`
+*   **Build**: `npm install && npx prisma generate`
+*   **Start**: `npm start`
+*   Add Environment Variables from your `.env`.
+
+### 3. Deploy Frontend (Netlify)
+*   **Import**: From Git
+*   **Build Command**: `npm run build`
+*   **Publish Dir**: `dist`
+*   **Env Vars**:
+    *   `VITE_API_BASE_URL`: URL of your Render Backend.
+    *   `VITE_ML_API_URL`: URL of your Render ML Service.
+
+![Landing Page](assets/landing-page.jpeg)
+
+---
+
+## 🏆 Hackathon Notes
+*   **Demo Login**:
+    *   **Admin**: `admin` / `password123`
+    *   **Manager**: `manager_steve` / `password123`
+    *   **Agent**: `agent_riyan` / `password123`
+
+---
+*Built with ❤️ by Team RecoverX for FedEx SMART Hackathon 2026*
